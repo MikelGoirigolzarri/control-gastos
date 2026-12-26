@@ -353,6 +353,280 @@ td button{
   .categoryrow{grid-template-columns:95px 1fr 85px;gap:7px}
   .month small{font-size:8px}
 }
+  /* ============================================
+   DISEÑO RESPONSIVE PARA MOVILES
+   ============================================ */
+
+html {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.app,
+main,
+section,
+.panel,
+.card {
+  min-width: 0;
+}
+
+.panel,
+.card {
+  overflow-wrap: anywhere;
+}
+
+.scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* TABLETS */
+
+@media (max-width: 950px) {
+
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+}
+
+/* MOVILES */
+
+@media (max-width: 750px) {
+
+  .app {
+    display: block;
+    width: 100%;
+  }
+
+  aside {
+    width: 100%;
+    padding: 14px 12px;
+  }
+
+  .brand {
+    margin-bottom: 12px;
+    font-size: 19px;
+  }
+
+  nav {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  nav button {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+    font-size: 13px;
+    padding: 10px 13px;
+  }
+
+  main {
+    width: 100%;
+    max-width: 100%;
+    padding: 16px 12px 30px;
+  }
+
+  .top {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  h2 {
+    font-size: 17px;
+  }
+
+  .top .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    width: 100%;
+  }
+
+  .top .toolbar label {
+    min-width: 0;
+  }
+
+  .top .toolbar select {
+    width: 100%;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .card {
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .value {
+    font-size: clamp(18px, 5vw, 24px);
+    overflow-wrap: anywhere;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .panel {
+    width: 100%;
+    padding: 15px;
+    margin-bottom: 13px;
+  }
+
+  .formgrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .formgrid input,
+  .formgrid select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .categoryrow {
+    display: grid;
+    grid-template-columns: minmax(0, 100px) minmax(0, 1fr);
+    gap: 6px 10px;
+    align-items: center;
+    margin: 13px 0;
+  }
+
+  .categoryrow > span {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .categoryrow .track {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .categoryrow > strong {
+    grid-column: 2;
+    justify-self: end;
+    font-size: 12px;
+    text-align: right;
+  }
+
+  .chart {
+    width: 100%;
+    min-width: 0;
+    height: 180px;
+    gap: 3px;
+  }
+
+  .month {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .pair {
+    height: 155px;
+    gap: 2px;
+  }
+
+  .pair i {
+    min-width: 2px;
+    max-width: 16px;
+  }
+
+  .month small {
+    display: block;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  .toolbar {
+    gap: 8px;
+  }
+
+  .toolbar > input,
+  .toolbar > select {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  table {
+    min-width: 600px;
+  }
+
+  th,
+  td {
+    padding: 10px 8px;
+    white-space: nowrap;
+  }
+
+  .row {
+    align-items: flex-start;
+  }
+
+}
+
+/* MOVILES PEQUENOS */
+
+@media (max-width: 390px) {
+
+  main {
+    padding: 12px 9px 25px;
+  }
+
+  .cards {
+    gap: 7px;
+  }
+
+  .card {
+    padding: 11px;
+  }
+
+  .value {
+    font-size: 18px;
+  }
+
+  .panel {
+    padding: 12px;
+  }
+
+  .categoryrow {
+    grid-template-columns: minmax(0, 85px) minmax(0, 1fr);
+  }
+
+  .month small {
+    font-size: 8px;
+  }
+
+}
+
+/* FIN DE CORRECCION RESPONSIVE */
 </style>
 </head>
 
