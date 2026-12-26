@@ -1597,4 +1597,416 @@ function render(){
 // INICIALIZACIÓN DE INTERFAZ
 // =====================================================
 
-const
+const currentYear = new Date().getFullYear();
+
+// Años disponibles
+for (let y = currentYear - 5; y <= currentYear + 1; y++) {
+  const option = document.createElement("option");
+  option.value = y;
+  option.textContent = y;
+  $("year").appendChild(option);
+}
+
+$("year").value = currentYear;
+
+// Meses disponibles
+months.forEach((month, index) => {
+  const option = document.createElement("option");
+  option.value = String(index + 1).padStart(2, "0");
+  option.textContent = month;
+  $("period").appendChild(option);
+});
+
+// Categorías de los formularios
+document.querySelectorAll(".categories").forEach(select => {
+  select.innerHTML = categories.map(c =>
+    `<option value="${esc(c)}">${esc(c)}</option>`
+  ).join("");
+});
+
+$("categorySelect").innerHTML = categories.map(c =>
+  `<option value="${esc(c)}">${esc(c)}</option>`
+).join("");
+
+clearMovementForm();
+clearFixedForm();
+
+// =====================================================
+// NAVEGACIÓN
+// =====================================================
+
+document.querySelectorAll("[data-tab]").forEach(button => {
+  button.onclick = () => {
+    document.querySelectorAll("[data-tab]").forEach(b => {
+      b.classList.toggle("active", b === button);
+    });
+
+    document.querySelectorAll("section").forEach(section => {
+      section.classList.toggle(
+        "active",
+        section.id === button.dataset.tab
+      );
+    });
+
+    $("pageTitle").textContent = button.textContent;
+  };
+});
+
+// =====================================================
+// SELECTORES
+// =====================================================
+
+["year", "period", "categorySelect"].forEach(id => {
+  $(id).onchange = render;
+});
+
+["search", "typeFilter", "movementPeriod"].forEach(id => {
+  $(id).oninput = renderMovements;
+});
+
+// =====================================================
+// 
+  // FORMULARIO DE MOVIMIENTOS
+// =====================================================
+
+$("movementForm").onsubmit = event => {
+  event.preventDefault();
+
+  const values = Object.fromEntries(
+    new FormData(event.target)
+  );
+
+  values.amount = Number(values.amount);
+
+  if (!validAmount(values.amount)) {
+    alert("Introduce un importe válido.");
+    return;
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(values.date)) {
+    alert("Fecha incorrecta.");
+    return;
+  }
+
+  values.id = values.id || uid();
+
+  addOrUpdate("mov", values);
+
+  clearMovementForm();
+};
+
+$("cancelMovement").onclick = clearMovementForm;
+  
+// FORMULARIO DE GASTOS FIJOS
+// =====================================================
+
+$("fixedForm").onsubmit = event => {
+  event.preventDefault();
+
+  const values = Object.fromEntries(
+    new FormData(event.target)
+  );
+
+  values.amount = Number(values.amount);
+  values.frequency = Number(values.frequency);
+
+  if (!validAmount(values.amount)) {
+    alert("Introduce un importe válido.");
+    return;
+  }
+
+  if (![1, 3, 6, 12].includes(values.frequency)) {
+    alert("Periodicidad incorrecta.");
+    return;
+  }
+
+  values.id = values.id || uid();
+
+  addOrUpdate("fixed", values);
+
+  clearFixedForm();
+};
+
+$("cancelFixed").onclick = clearFixedForm;
+// =====================================================
+// EXPORTAR DATOS
+// =====================================================
+
+$("exportJson").onclick = () => {
+  download(
+    "mis-finanzas-copia-" + today() + ".json",
+    JSON.stringify(data, null, 2),
+    "application/json"
+  );
+};
+
+$("csvBtn").onclick = () => {
+  const rows = [
+    ["fecha", "tipo", "concepto", "categoria", "cuenta", "importe"],
+    ...data.mov.map(x => [
+      x.date,
+      x.type,
+      x.concept,
+      x.category,
+      x.account || "",
+      x.amount
+    ])
+  ];
+
+  const csv = "\ufeff" + rows.map(row =>
+    row.map(value =>
+      '"' + String(value).replace(/"/g, '""') + '"'
+    ).join(";")
+  ).join("\r\n");
+
+  download(
+    "mis-finanzas-movimientos.csv",
+    csv,
+    "text/csv;charset=utf-8"
+  );
+};
+  // =====================================================
+// CONVERTIR DATOS ANTERIORES DE BRÚJULA
+// =====================================================
+
+function convertLegacy(old) {
+  return {
+    mov: (old.transactions || []).map(t => ({
+      id: t.id || uid(),
+      date: t.date,
+      type: t.type,
+      concept: t.description,
+      category: t.category,
+      account: t.account || "",
+      amount: Number(t.amount)
+    })),
+
+    fixed: (old.recurring || []).map(r => ({
+      id: r.id || uid(),
+      concept: r.name,
+      category: r.category || "Otros",
+      amount: Number(r.amount),
+      frequency: {
+        mensual: 1,
+        trimestral: 3,
+        semestral: 6,
+        anual: 12
+      }[r.period] || 1
+    })),
+
+    budgets: old.budgets || {},
+    target: old.settings?.targetRate ?? 20
+  };
+}
+// =====================================================
+// IMPORTAR COPIA JSON
+// =====================================================
+
+$("importJson").onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  try {
+    const imported = JSON.parse(await file.text());
+
+    const converted = Array.isArray(imported.mov)
+      ? imported
+      : convertLegacy(imported);
+
+    if (!validateData(converted)) {
+      throw Error("El archivo no contiene datos válidos.");
+    }
+
+    if (!confirm(
+      "Esto sustituirá todos los datos sincronizados. ¿Continuar?"
+    )) return;
+
+    replaceAll(converted);
+
+  } catch (error) {
+    alert("No se pudo importar: " + error.message);
+  } finally {
+    event.target.value = "";
+  }
+};
+// =====================================================
+// RECUPERAR DATOS DE BRÚJULA
+// =====================================================
+
+$("migrate").onclick = () => {
+  try {
+    const raw = localStorage.getItem("brujula_finanzas_v1");
+
+    if (!raw) {
+      throw Error(
+        "No hay datos anteriores en este navegador. " +
+        "Puedes importar tu copia JSON."
+      );
+    }
+
+    const old = JSON.parse(raw);
+
+    if (!Array.isArray(old.transactions)) {
+      throw Error("Los datos anteriores no son válidos.");
+    }
+
+    const converted = convertLegacy(old);
+
+    if (!validateData(converted)) {
+      throw Error("No se pudieron validar los datos.");
+    }
+
+    if (!confirm(
+      "¿Sustituir los datos actuales por los de Brújula?"
+    )) return;
+
+    replaceAll(converted);
+
+  } catch (error) {
+    alert(error.message);
+  }
+};
+// =====================================================
+// BORRAR DATOS
+// =====================================================
+
+$("reset").onclick = () => {
+  if (!confirm(
+    "¿Eliminar TODOS los movimientos, gastos fijos y presupuestos?"
+  )) return;
+
+  if (!confirm(
+    "También se eliminarán los datos sincronizados. ¿Confirmas?"
+  )) return;
+
+  replaceAll(empty());
+};
+// =====================================================
+// AUTENTICACIÓN Y SINCRONIZACIÓN FIREBASE
+// =====================================================
+
+const loginForm = $("loginForm");
+const loginButton = $("loginBtn");
+const authError = $("authError");
+
+onAuthStateChanged(auth, user => {
+  const currentSession = ++session;
+
+  ready = false;
+  queue = [];
+  saving = false;
+
+  if (unsubscribe) {
+    unsubscribe();
+    unsubscribe = null;
+  }
+
+  documentRef = null;
+  data = empty();
+
+  $("app").style.display = "none";
+  $("authScreen").style.display = "grid";
+
+  loginButton.disabled = false;
+  loginButton.textContent = "Iniciar sesión";
+  authError.textContent = "";
+
+  if (!user) return;
+
+  documentRef = doc(
+    db,
+    "users",
+    user.uid,
+    "finance",
+    "state"
+  );
+
+  status("Cargando datos...");
+
+  unsubscribe = onSnapshot(
+    documentRef,
+    snapshot => {
+      if (currentSession !== session) return;
+
+      const remote = snapshot.exists()
+        ? snapshot.data().payload
+        : empty();
+
+      if (!validateData(remote)) {
+        status("Error: datos no válidos");
+        return;
+      }
+
+      data = structuredClone(remote);
+
+      if (!ready) {
+        ready = true;
+        $("authScreen").style.display = "none";
+        $("app").style.display = "flex";
+      }
+
+      render();
+
+      status(
+        snapshot.metadata.hasPendingWrites
+          ? "Guardando..."
+          : "Sincronizado"
+      );
+    },
+    error => {
+      status("Error de Firestore: " + error.code);
+      authError.textContent =
+        "No se pudieron cargar los datos. " +
+        "Comprueba la conexión y las reglas de Firestore.";
+    }
+  );
+});
+// =====================================================
+// INICIAR SESIÓN
+// =====================================================
+
+loginForm.onsubmit = async event => {
+  event.preventDefault();
+
+  loginButton.disabled = true;
+  authError.textContent = "";
+
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      $("authEmail").value.trim(),
+      $("authPassword").value
+    );
+
+    $("authPassword").value = "";
+
+  } catch (error) {
+    authError.textContent =
+      "No se pudo iniciar sesión: " + error.code;
+
+  } finally {
+    loginButton.disabled = false;
+    loginButton.textContent = "Iniciar sesión";
+  }
+};
+
+// =====================================================
+// CERRAR SESIÓN
+// =====================================================
+
+$("logoutBtn").onclick = async () => {
+  if (saving || queue.length) {
+    alert("Espera a que terminen de guardarse los cambios.");
+    return;
+  }
+
+  await signOut(auth);
+};
+
+// Primera representación
+render();
+
+</script>
+</body>
+</html>
+
