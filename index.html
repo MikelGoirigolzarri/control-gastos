@@ -627,6 +627,74 @@ section,
 }
 
 /* FIN DE CORRECCION RESPONSIVE */
+
+  /* =====================================
+   CORRECCION DE ANCHURA EN MOVILES
+   ===================================== */
+
+@media (max-width: 950px) {
+
+  #app {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #app > aside {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  #app > main {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 16px 12px !important;
+  }
+
+  #app section {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #app section.active {
+    display: block !important;
+  }
+
+  #app .cards {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    width: 100% !important;
+  }
+
+  #app .grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+  }
+
+  #app .panel,
+  #app .card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  #app .chart {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+}
+
+/* FIN CORRECCION */
+
+  
 </style>
 </head>
 
